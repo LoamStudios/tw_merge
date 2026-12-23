@@ -1,7 +1,7 @@
 defmodule TwMerge.UpstreamTest do
   @moduledoc """
-  Holds this library to tailwind-merge: every class list and validator input its
-  own tests use, with the result it gave.
+  Holds this library to tailwind-merge: the class lists and validator inputs
+  `scripts/sync_upstream.sh` recorded from its tests, with the results it gave.
   """
   use ExUnit.Case, async: true
 

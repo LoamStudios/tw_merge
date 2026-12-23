@@ -2,12 +2,12 @@
 # Regenerates what this library takes from tailwind-merge at one release:
 #
 #   lib/tw_merge/default_config.ex   its class groups and their conflicts
-#   test/support/upstream_cases.exs  what its own tests pass in and get back
+#   test/support/upstream_cases.exs  inputs and results recorded from its tests
 #
 #   scripts/sync_upstream.sh 3.7.3
 #
 # Then run `mix test`. A failing case is a change to the engine to port from
-# upstream's `src/lib`. Needs git, node and npx.
+# upstream's `src/lib`. Needs git, node, npx and mix.
 set -euo pipefail
 
 version="${1:?usage: scripts/sync_upstream.sh VERSION}"

@@ -43,11 +43,11 @@ defmodule TwMerge do
   alias TwMerge.Config
 
   @doc """
-  Joins and merges a list of classes: of those that set the same thing, the last
-  one stays.
+  Joins and merges a list of classes by the application's config: of those that
+  set the same thing, the last one stays.
 
-  Merges by the application's config and remembers the result. Given a config
-  from `TwMerge.Config.new/1`, it merges by that one and remembers nothing.
+  Remembers the result in `TwMerge.Cache`, and raises `ArgumentError` when that
+  is not running.
   """
   @spec merge(binary() | list()) :: binary()
   def merge(input) do
@@ -64,13 +64,17 @@ defmodule TwMerge do
     end
   end
 
+  @doc """
+  Merges like `merge/1`, by a config from `TwMerge.Config.new/1`. Does not use
+  the cache.
+  """
   @spec merge(binary() | list(), %Config{}) :: binary()
   def merge(input, %Config{} = config), do: input |> join() |> do_merge(config)
 
   @doc """
   Joins a list of classes.
   """
-  @spec merge(binary() | list()) :: binary()
+  @spec join(binary() | list()) :: binary()
   def join(input) when is_binary(input), do: input
   def join(input) when is_list(input), do: do_join(input, "")
   def join(_), do: ""
@@ -130,7 +134,11 @@ defmodule TwMerge do
   defp resolve(class, config) do
     with %ClassName{} = name <- ClassName.parse(class, config.prefix),
          {group, postfix?} <- group(name, config) do
-      modifiers = ClassName.sort_modifiers(name.modifiers, config.order_sensitive_modifiers)
+      modifiers =
+        name.modifiers
+        |> ClassName.sort_modifiers(config.order_sensitive_modifiers)
+        |> Enum.join(":")
+
       {{modifiers, name.important?}, group, postfix?}
     end
   end

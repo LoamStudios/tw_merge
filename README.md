@@ -8,9 +8,10 @@ TwMerge.merge(["px-2 py-1 bg-red-500", "p-3 bg-(--brand)"])
 # "p-3 bg-(--brand)"
 ```
 
-An Elixir port of [tailwind-merge](https://github.com/dcastil/tailwind-merge)
-3.7.3, for Tailwind CSS v4. It gives the same result as the JavaScript library
-for every class list in that library's own tests.
+An Elixir port of [tailwind-merge](https://github.com/dcastil/tailwind-merge),
+for Tailwind CSS v4. `TwMerge.DefaultConfig.version/0` is the release it
+follows. The tests hold it to the results of that release's own tests, except
+those that configure the library with JavaScript functions.
 
 LoamStudios' fork of [bluzky/tw_merge](https://github.com/bluzky/tw_merge),
 which was extracted from
@@ -42,7 +43,7 @@ children = [
 tailwind-merge is the only authority on what merges. To move to a new release:
 
 ```sh
-scripts/sync_upstream.sh 3.7.3
+scripts/sync_upstream.sh VERSION
 mix test
 ```
 

@@ -1,7 +1,7 @@
 defmodule TwMerge.Cache do
   @moduledoc """
-  Owns the table of class lists already merged. Start it before anything calls
-  `TwMerge.merge/1`.
+  Owns the ETS table that holds the results of `TwMerge.merge/1`. Start it
+  before anything calls that function.
   """
   use GenServer
 

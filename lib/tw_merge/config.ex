@@ -61,7 +61,10 @@ defmodule TwMerge.Config do
     }
   end
 
-  @doc "The config built from the `:tw_merge` application environment."
+  @doc """
+  The config built from the `:tw_merge` application environment. Built on first
+  use and kept, so a later change to the environment has no effect.
+  """
   def default do
     case :persistent_term.get(__MODULE__, nil) do
       nil ->

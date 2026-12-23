@@ -1,6 +1,6 @@
 defmodule TwMerge.DefaultConfig do
   @moduledoc false
-  # Written by scripts/sync_upstream.sh. Edit upstream's version there, not this.
+  # Written by scripts/sync_upstream.sh; do not edit.
 
   @doc "The tailwind-merge release this is."
   def version, do: "3.7.3"

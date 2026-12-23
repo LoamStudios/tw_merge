@@ -9,7 +9,7 @@ export default {
     },
     test: {
         include: ['tests/**/*.test.ts', 'config.sync.ts'],
-        // Types, the class map's own shape, and examples read out of upstream's docs.
+        // Not recorded: type tests, the class map's internal shape, and examples parsed from upstream's docs.
         exclude: ['tests/docs-examples.test.ts', 'tests/type-generics.test.ts', 'tests/class-map.test.ts'],
         setupFiles: [path.join(here, 'recorder.setup.ts')],
     },
