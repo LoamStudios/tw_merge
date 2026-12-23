@@ -27,31 +27,45 @@ defmodule TwMerge do
 
   ## Configuration
 
-  TwMerge does not currently support full theme configuration - that's on the roadmap!
-
-  The limited configuration at the moment is adding Tailwind's `prefix` option.
+  The classes TwMerge knows are those of tailwind-merge #{TwMerge.DefaultConfig.version()}.
+  Teach it a design system's own through the application environment, with the
+  options `TwMerge.Config` lists:
 
   ```elixir
   config :tw_merge,
-    prefix: "tw-"
+    extend: [theme: %{"text" => ["caption"]}]
   ```
   """
 
   alias TwMerge.Cache
-  alias TwMerge.Class
+  alias TwMerge.ClassMap
+  alias TwMerge.ClassName
   alias TwMerge.Config
 
   @doc """
-  Joins and merges a list of classes.
+  Joins and merges a list of classes: of those that set the same thing, the last
+  one stays.
 
-  Passes the input to `join/1` before merging.
+  Merges by the application's config and remembers the result. Given a config
+  from `TwMerge.Config.new/1`, it merges by that one and remembers nothing.
   """
-  @spec merge(list(), term()) :: binary()
-  def merge(input, config \\ Config.config()) do
-    input
-    |> join()
-    |> retrieve_from_cache_or_merge(config)
+  @spec merge(binary() | list()) :: binary()
+  def merge(input) do
+    classes = join(input)
+
+    case Cache.retrieve(classes) do
+      nil ->
+        merged = do_merge(classes, Config.default())
+        Cache.insert(classes, merged)
+        merged
+
+      merged ->
+        merged
+    end
   end
+
+  @spec merge(binary() | list(), %Config{}) :: binary()
+  def merge(input, %Config{} = config), do: input |> join() |> do_merge(config)
 
   @doc """
   Joins a list of classes.
@@ -89,54 +103,67 @@ defmodule TwMerge do
 
   defp to_value(_), do: ""
 
-  defp retrieve_from_cache_or_merge(classes, config) do
-    case Cache.retrieve("merge:#{classes}") do
-      nil ->
-        merged_classes = do_merge(classes, config)
-        Cache.insert("merge:#{classes}", merged_classes)
-        merged_classes
-
-      merged_classes ->
-        merged_classes
-    end
-  end
-
+  # Ports tailwind-merge's `merge-classlist.ts`. Walks from the last class to the
+  # first, dropping any whose group a later one has taken.
   defp do_merge(classes, config) do
     classes
-    |> String.trim()
-    |> String.split(~r/\s+/)
-    |> Enum.map(&Class.parse/1)
+    |> String.split()
     |> Enum.reverse()
-    |> Enum.reduce(%{classes: [], groups: []}, fn class, acc ->
-      handle_class(class, acc, config)
+    |> Enum.reduce({[], MapSet.new()}, fn class, {kept, taken} ->
+      case resolve(class, config) do
+        nil ->
+          {[class | kept], taken}
+
+        {scope, group, postfix?} ->
+          if MapSet.member?(taken, {scope, group}) do
+            {kept, taken}
+          else
+            {[class | kept], take(taken, scope, [group | conflicts(group, postfix?, config)])}
+          end
+      end
     end)
-    |> Map.get(:classes)
+    |> elem(0)
     |> Enum.join(" ")
   end
 
-  defp handle_class(%{raw: raw, tailwind?: false}, acc, _config),
-    do: Map.update!(acc, :classes, fn classes -> [raw | classes] end)
-
-  defp handle_class(%{conflict_id: conflict_id} = class, acc, config) do
-    if Enum.member?(acc.groups, conflict_id), do: acc, else: add_class(acc, class, config)
+  # Classes conflict only within a scope: the same modifiers and importance.
+  defp resolve(class, config) do
+    with %ClassName{} = name <- ClassName.parse(class, config.prefix),
+         {group, postfix?} <- group(name, config) do
+      modifiers = ClassName.sort_modifiers(name.modifiers, config.order_sensitive_modifiers)
+      {{modifiers, name.important?}, group, postfix?}
+    end
   end
 
-  defp add_class(acc, %{raw: raw, group: group, conflict_id: conflict_id, modifier_id: modifier_id}, config) do
-    conflicting_groups =
-      group
-      |> conflicting_groups(config)
-      |> Enum.map(&"#{modifier_id}:#{&1}")
-      |> then(&[conflict_id | &1])
+  defp group(%{base: base, postfix_at: nil}, config), do: whole_group(base, config)
 
-    acc
-    |> Map.update!(:classes, fn classes -> [raw | classes] end)
-    |> Map.update!(:groups, fn groups -> groups ++ conflicting_groups end)
+  # A `/` starts either a modifier, as in `text-lg/7`, or part of the value, as
+  # in `w-1/2`.
+  defp group(%{base: base, postfix_at: at}, config) do
+    case ClassMap.group(config.class_map, binary_part(base, 0, at)) do
+      nil ->
+        whole_group(base, config)
+
+      group ->
+        whole =
+          if group in config.postfix_lookup_class_groups,
+            do: ClassMap.group(config.class_map, base)
+
+        if whole in [nil, group], do: {group, true}, else: {whole, false}
+    end
   end
 
-  defp conflicting_groups(group, config) do
-    conflicts = Map.get(config.conflicting_groups, group, [])
-    modifier_conflicts = Map.get(config.conflicting_group_modifiers, group, [])
-
-    conflicts ++ modifier_conflicts
+  defp whole_group(base, config) do
+    if group = ClassMap.group(config.class_map, base), do: {group, false}
   end
+
+  defp conflicts(group, postfix?, config) do
+    base = Map.get(config.conflicting_class_groups, group, [])
+
+    if postfix?,
+      do: base ++ Map.get(config.conflicting_class_group_modifiers, group, []),
+      else: base
+  end
+
+  defp take(taken, scope, groups), do: Enum.reduce(groups, taken, &MapSet.put(&2, {scope, &1}))
 end

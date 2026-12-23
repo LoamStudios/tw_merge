@@ -1,8 +1,9 @@
 defmodule TwMerge.Cache do
-  @moduledoc false
+  @moduledoc """
+  Owns the table of class lists already merged. Start it before anything calls
+  `TwMerge.merge/1`.
+  """
   use GenServer
-
-  alias TwMerge.ClassTree
 
   @default_table_name :tw_merge_cache
 
@@ -15,10 +16,8 @@ defmodule TwMerge.Cache do
 
   @impl true
   def init(opts \\ []) do
-    table_name = Keyword.get(opts, :cache_table_name, @default_table_name)
-    create_table(table_name)
-
-    insert(:class_tree, ClassTree.generate())
+    opts |> Keyword.get(:cache_table_name, @default_table_name) |> create_table()
+    TwMerge.Config.default()
 
     {:ok, []}
   end

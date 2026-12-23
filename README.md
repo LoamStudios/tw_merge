@@ -1,30 +1,52 @@
 # TwMerge
 
-Utilities to merge TailwindCss classes.
+Merges Tailwind CSS classes, so that of two classes that set the same thing the
+last one stays:
 
-This library is extracted from [Turboprop](https://github.com/leuchtturm-dev/turboprop/)
+```elixir
+TwMerge.merge(["px-2 py-1 bg-red-500", "p-3 bg-(--brand)"])
+# "p-3 bg-(--brand)"
+```
 
-## Why another fork?
-- `tails` has been soft deprecated because it has some issues which is not fixed. As discussed in [Elixir Forum](https://elixirforum.com/t/turboprop-toolkit-to-create-accessible-component-libraries/64228/3?u=bluzky)
-- `turboprop` is archived too, so I create another repository and extract code to merge TailwindCss only.
+An Elixir port of [tailwind-merge](https://github.com/dcastil/tailwind-merge)
+3.7.3, for Tailwind CSS v4. It gives the same result as the JavaScript library
+for every class list in that library's own tests.
+
+LoamStudios' fork of [bluzky/tw_merge](https://github.com/bluzky/tw_merge),
+which was extracted from
+[Turboprop](https://github.com/leuchtturm-dev/turboprop/) and supports Tailwind
+CSS v3.
 
 ## Installation
-1. Adding `tw_merge` to your list of dependencies in `mix.exs`:
 
 ```elixir
 def deps do
   [
-    {:tw_merge, "~> 0.1.0"}
+    {:tw_merge, github: "LoamStudios/tw_merge", ref: "<commit>"}
   ]
 end
 ```
 
-
-2. Add `TwMerge.Cache` to children list in your `application.ex`
+Start `TwMerge.Cache` in your application, before anything that renders:
 
 ```elixir
-    children = [
-      ....
-      TwMerge.Cache,
-    ]
+children = [
+  TwMerge.Cache
+]
 ```
+
+`TwMerge.Config` describes how to teach it your own classes and theme values.
+
+## Following upstream
+
+tailwind-merge is the only authority on what merges. To move to a new release:
+
+```sh
+scripts/sync_upstream.sh 3.7.3
+mix test
+```
+
+The script rewrites the class groups (`lib/tw_merge/default_config.ex`) and the
+test cases (`test/support/upstream_cases.exs`). A case that then fails is a
+change to upstream's engine: port it into the module that names the file it came
+from. Never add a rule upstream does not have.
